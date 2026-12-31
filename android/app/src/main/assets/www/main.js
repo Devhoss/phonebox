@@ -1776,6 +1776,7 @@ export function keyButton(s, { cover = false, label = true, mark = null } = {}) 
     b.setAttribute('aria-haspopup', 'dialog');
     holdToRun(b, () => { haptic(); openFolder(s, b); }, () => {});
   } else if (s.subPage) { b.prepend(h('span', 'k-hold')); holdToRun(b, tap, () => { haptic(); open(); }); }
+  else if (s.holdToActivate) { b.prepend(h('span', 'k-hold')); holdToRun(b, () => {}, run); }
   else if (s.hold) { b.prepend(h('span', 'k-hold')); holdToRun(b, tap, () => runShortcut(mark || b, s.id, true)); }
   else b.addEventListener('click', tap);
   // Only an upload fills the key: a program's own icon is 32 px on Windows, 64 px on macOS, and on Linux whatever logo

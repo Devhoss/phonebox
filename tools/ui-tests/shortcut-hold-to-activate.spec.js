@@ -1,0 +1,70 @@
+// A key can ask for a hold: a tap does nothing, and holding it for half a second runs the key itself.
+const { test, expect } = require('@playwright/test');
+
+const SHORTCUTS = [
+  { id: 'guarded', label: 'Guarded', icon: '🛡️', color: '#6b7280', toggle: true, cmd: 'builtin:keys', holdToActivate: true },
+  { id: 'plain', label: 'Plain', icon: '🔘', color: '#6b7280', toggle: true, cmd: 'builtin:keys' },
+];
+
+const runs = (page) => page.evaluate(() => window.__runs);
+
+async function open(page) {
+  await page.addInitScript((config) => localStorage.setItem('pb-demo-config', config), JSON.stringify({
+    night: { enabled: false }, rules: [], shortcuts: SHORTCUTS,
+    pages: [{ id: 'hold-activate-test', title: 'Keys', widgets: SHORTCUTS.map((s, i) => ({ id: 'b' + i, type: 'button', x: i * 4, y: 0, w: 4, h: 6, options: { id: s.id } })) }],
+  }));
+  await page.goto('/panel/');
+  const key = (i) => page.locator('[data-id="hold-activate-test"] .w-button').nth(i).locator('.key');
+  await expect(key(0)).toBeVisible();
+  await expect(page.locator('body')).not.toHaveClass(/night/);
+  await page.evaluate(() => {
+    const original = window.fetch; window.__runs = [];
+    window.fetch = (input, init) => { const u = new URL(String(input.url || input), location.href); if (u.pathname.includes('/api/run/')) window.__runs.push(decodeURIComponent(u.pathname.split('/').pop()) + u.search); return original(input, init); };
+  });
+  return key;
+}
+
+/** A finger held on the key for `ms`. */
+async function press(page, locator, ms) {
+  const box = await locator.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(ms);
+  await page.mouse.up();
+}
+
+test('a tap on a Hold to activate key does nothing', async ({ page }) => {
+  const key = await open(page);
+  await key(0).click();
+  await page.waitForTimeout(300);
+  expect(await runs(page)).toEqual([]);
+});
+
+test('a short press on a Hold to activate key does nothing', async ({ page }) => {
+  const key = await open(page);
+  await press(page, key(0), 250);
+  await page.waitForTimeout(300);
+  expect(await runs(page)).toEqual([]);
+});
+
+test('holding a Hold to activate key runs the key itself once', async ({ page }) => {
+  const key = await open(page);
+  await press(page, key(0), 700);
+  await expect.poll(() => runs(page)).toEqual(['guarded']);
+  await page.waitForTimeout(300);
+  expect(await runs(page)).toEqual(['guarded']);
+});
+
+test('turning Hold to activate on takes the long press away', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto('/settings/#shortcuts');
+  await expect(page.locator('#deck .key:not(.add)').first()).toBeVisible();
+  const longPress = page.locator('section.on select').filter({ has: page.locator('option', { hasText: /^Nothing \(a long press/ }) });
+  await expect(longPress).toBeVisible();
+  const hold = page.locator('label.check', { hasText: 'Hold to activate' }).locator('input');
+  await expect(hold).toBeVisible();
+  await hold.check();
+  await expect(longPress).toBeHidden();
+  await hold.uncheck();
+  await expect(longPress).toBeVisible();
+});
