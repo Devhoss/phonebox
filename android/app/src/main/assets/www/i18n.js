@@ -6236,6 +6236,8 @@
       's.k.edit': 'Editar atalho',
       's.k.label': 'Rótulo',
       's.k.labelHint': 'Texto mostrado na tecla',
+      's.k.hideLabel': 'Ocultar rótulo (somente ícone)',
+      's.k.hideLabelHint': 'A tecla mostra apenas o ícone no celular; o nome continua para leitores de tela e no editor.',
       's.k.genOnSave': '(gerado ao salvar)',
       's.k.whatItDoes': 'O que ele faz',
       's.k.runProgram': 'Executar um programa, arquivo ou endereço',

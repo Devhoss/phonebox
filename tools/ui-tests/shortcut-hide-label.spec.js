@@ -46,3 +46,48 @@ test('the key editor offers Hide label', async ({ page }) => {
   await expect(page.locator('#deck .key:not(.add)').first()).toBeVisible();
   await expect(page.getByText('Hide label (icon only)')).toBeVisible();
 });
+
+const CYCLE_SHORTCUTS = [
+  { id: 'hidden', label: 'Hidden', icon: '💡', color: '#6b7280', cmd: 'builtin:keys', hideLabel: true },
+  { id: 'shown', label: 'Shown', icon: '🔊', color: '#6b7280', cmd: 'builtin:keys' },
+  { id: 'cycle', label: 'Cycle', icon: '🎡', color: '#6b7280', cmd: 'builtin:cycle', cycle: ['hidden', 'shown'] },
+];
+
+async function openCycle(page, widget) {
+  await page.addInitScript((config) => localStorage.setItem('pb-demo-config', config), JSON.stringify({
+    night: { enabled: false }, rules: [], shortcuts: CYCLE_SHORTCUTS,
+    pages: [{ id: 'cycle-face-test', title: 'Keys', widgets: [{ id: 'b0', type: 'button', x: 0, y: 0, w: 4, h: 6, options: widget }] }],
+  }));
+  await page.goto('/panel/');
+  const key = page.locator('[data-id="cycle-face-test"] .w-button .key');
+  await expect(key).toBeVisible();
+  await expect(page.locator('body')).not.toHaveClass(/night/);
+  return key;
+}
+
+test('a cycle key showing an icon-only shortcut hides its label too, and shows it again on a labelled one', async ({ page }) => {
+  const key = await openCycle(page, { id: 'cycle' });
+  await expect(key.locator('.k-label')).toHaveText('Cycle');
+  await expect(key).not.toHaveClass(/k-nolabel/);
+  await key.click();
+  await expect(key.locator('.k-label')).toHaveText('Hidden');
+  await expect(key).toHaveClass(/k-nolabel/);
+  await expect(key.locator('.k-label')).toBeHidden();
+  await expect(key).toHaveAttribute('aria-label', 'Hidden');
+  await key.click();
+  await expect(key.locator('.k-label')).toHaveText('Shown');
+  await expect(key).not.toHaveClass(/k-nolabel/);
+  await expect(key.locator('.k-label')).toBeVisible();
+});
+
+test('a Big button with Show the label off keeps the label hidden across a cycle face change', async ({ page }) => {
+  const key = await openCycle(page, { id: 'cycle', showLabel: false });
+  await expect(key).toHaveClass(/k-nolabel/);
+  await key.click();
+  await expect(key.locator('.k-label')).toHaveText('Hidden');
+  await expect(key).toHaveClass(/k-nolabel/);
+  await key.click();
+  await expect(key.locator('.k-label')).toHaveText('Shown');
+  await expect(key).toHaveClass(/k-nolabel/);
+  await expect(key).toHaveAttribute('aria-label', 'Shown');
+});
