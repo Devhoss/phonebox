@@ -6539,6 +6539,8 @@
       's.k.longPress': 'Pressão longa executa',
       's.k.longPressNone': 'Nada (a pressão longa faz o mesmo que um toque)',
       's.k.longPressHint': 'Segure a tecla no telefone por meio segundo para executar esta outra tecla. Salve uma nova tecla primeiro para poder escolhê-la aqui.',
+      's.k.holdToActivate': 'Pressione e segure para ativar',
+      's.k.holdToActivateHint': 'Um toque não faz nada: segure a tecla no celular por meio segundo para executá-la. Substitui o toque longo.',
       'w.steam.turnOn': 'Conecte o Steam em Configurações › Geral',
       'w.steam.stale': 'Falha ao atualizar o Steam; mostrando dados antigos',
       'w.steam.onlineCount': '{online} online · {total} amigos',

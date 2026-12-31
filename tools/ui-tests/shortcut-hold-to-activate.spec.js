@@ -68,3 +68,31 @@ test('turning Hold to activate on takes the long press away', async ({ page }) =
   await hold.uncheck();
   await expect(longPress).toBeVisible();
 });
+
+test('a guarded key in a folder keeps the folder open on a tap and closes it after a hold', async ({ page }) => {
+  const shortcuts = [
+    { id: 'guarded', label: 'Guarded', icon: '🛡️', color: '#6b7280', toggle: true, cmd: 'builtin:keys', holdToActivate: true },
+    { id: 'folder', label: 'Folder', icon: '📁', color: '#0ea5e9', cmd: '', folder: ['guarded'] },
+  ];
+  await page.addInitScript((config) => localStorage.setItem('pb-demo-config', config), JSON.stringify({
+    night: { enabled: false }, rules: [], shortcuts,
+    pages: [{ id: 'folder-test', title: 'Keys', widgets: [{ id: 'b0', type: 'button', x: 0, y: 0, w: 4, h: 6, options: { id: 'folder' } }] }],
+  }));
+  await page.goto('/panel/');
+  const folderKey = page.locator('[data-id="folder-test"] .w-button .key');
+  await expect(folderKey).toBeVisible();
+  await page.evaluate(() => {
+    const original = window.fetch; window.__runs = [];
+    window.fetch = (input, init) => { const u = new URL(String(input.url || input), location.href); if (u.pathname.includes('/api/run/')) window.__runs.push(decodeURIComponent(u.pathname.split('/').pop()) + u.search); return original(input, init); };
+  });
+  await folderKey.click();
+  const win = page.locator('.folder-panel');
+  await expect(win).toBeVisible();
+  const inside = win.locator('.key[data-id="guarded"]');
+  await inside.click();
+  await expect(win).toBeVisible();
+  expect(await runs(page)).toEqual([]);
+  await press(page, inside, 700);
+  await expect.poll(() => runs(page)).toEqual(['guarded']);
+  await expect(win).toHaveCount(0);
+});
