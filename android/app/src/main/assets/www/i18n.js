@@ -1070,6 +1070,8 @@
       's.k.edit': 'Edit shortcut',
       's.k.label': 'Label',
       's.k.labelHint': 'Text shown on the key',
+      's.k.hideLabel': 'Hide label (icon only)',
+      's.k.hideLabelHint': 'The key shows only its icon on the phone; its name stays for screen readers and in the editor.',
       's.k.genOnSave': '(generated on save)',
       's.k.whatItDoes': 'What it does',
       's.k.runProgram': 'Run a program, file or address',

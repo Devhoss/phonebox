@@ -1758,12 +1758,14 @@ const ICON_SIZE_CLASSES = [...ICON_SIZES].map((z) => 'k-isz-' + z);
 export function keyButton(s, { cover = false, label = true, mark = null } = {}) {
   const glyph = keyGlyph(s);
   const icon = h('span', 'k-icon', glyph);
-  const b = h('button', 'key' + (isTile(glyph) ? ' k-tile' : '') + (s.toggle ? ' toggle' : '') + (s.cycle ? ' cycle' : '') + (label ? '' : ' k-nolabel'), icon, h('span', 'k-label', s.label));
+  // the key's own Hide label option turns the name off wherever the key is drawn
+  const named = label && s.hideLabel !== true;
+  const b = h('button', 'key' + (isTile(glyph) ? ' k-tile' : '') + (s.toggle ? ' toggle' : '') + (s.cycle ? ' cycle' : '') + (named ? '' : ' k-nolabel'), icon, h('span', 'k-label', s.label));
   dressKey(b, s);
   // The agent accepts a blank label, and a filled key hides its icon, so the id keeps the button named when no text
   // is shown; visible text names it otherwise.
   const name = String(s.label || '').trim();
-  if (!label || !name) b.setAttribute('aria-label', name || s.id);
+  if (!named || !name) b.setAttribute('aria-label', name || s.id);
   b.style.setProperty('--k', s.color || '#6b7280');
   if (ICON_SIZES.has(s.iconSize)) b.classList.add('k-isz-' + s.iconSize);
   b.dataset.id = s.id;
