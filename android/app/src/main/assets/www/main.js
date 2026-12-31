@@ -1805,7 +1805,7 @@ function holdToRun(b, tap, hold) {
     if (owner !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
     owner = e.pointerId; held = false; x0 = e.clientX; y0 = e.clientY; cancel();
     b.classList.add('holding'); // the Tiles theme fills the key while it is held
-    timer = setTimeout(() => { cancel(); held = true; hold(); }, HOLD_MS);
+    timer = setTimeout(() => { cancel(); if (!b.isConnected) return; held = true; hold(); }, HOLD_MS);
   });
   b.addEventListener('pointermove', (e) => { if (timer && e.pointerId === owner && Math.hypot(e.clientX - x0, e.clientY - y0) > HOLD_SLOP) cancel(); });
   // the press is over when its own pointer lifts or is taken over (a scroll); `held` stays set until the click that follows

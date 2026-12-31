@@ -96,3 +96,34 @@ test('a guarded key in a folder keeps the folder open on a tap and closes it aft
   await expect.poll(() => runs(page)).toEqual(['guarded']);
   await expect(win).toHaveCount(0);
 });
+
+test('closing a folder cancels a hold that has already started on one of its keys', async ({ page }) => {
+  const shortcuts = [
+    { id: 'guarded', label: 'Guarded', icon: '🛡️', color: '#6b7280', toggle: true, cmd: 'builtin:keys', holdToActivate: true },
+    { id: 'folder', label: 'Folder', icon: '📁', color: '#0ea5e9', cmd: '', folder: ['guarded'] },
+  ];
+  await page.addInitScript((config) => localStorage.setItem('pb-demo-config', config), JSON.stringify({
+    night: { enabled: false }, rules: [], shortcuts,
+    pages: [{ id: 'folder-cancel-test', title: 'Keys', widgets: [{ id: 'b0', type: 'button', x: 0, y: 0, w: 4, h: 6, options: { id: 'folder' } }] }],
+  }));
+  await page.goto('/panel/');
+  const folderKey = page.locator('[data-id="folder-cancel-test"] .w-button .key');
+  await expect(folderKey).toBeVisible();
+  await page.evaluate(() => {
+    const original = window.fetch; window.__runs = [];
+    window.fetch = (input, init) => { const u = new URL(String(input.url || input), location.href); if (u.pathname.includes('/api/run/')) window.__runs.push(decodeURIComponent(u.pathname.split('/').pop()) + u.search); return original(input, init); };
+  });
+  await folderKey.click();
+  const win = page.locator('.folder-panel');
+  await expect(win).toBeVisible();
+  const inside = win.locator('.key[data-id="guarded"]');
+  const box = await inside.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(100);
+  await page.keyboard.press('Escape');
+  await expect(win).toHaveCount(0);
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  expect(await runs(page)).toEqual([]);
+});
